@@ -26,7 +26,7 @@ video{width:100%;height:100%;display:block;background:#000}
 @media(min-width:900px){body{display:grid;grid-template:1fr auto/minmax(340px,28vw) 1fr}#side{grid-row:1/3;grid-column:1;border-right:1px solid #332a25}#stage{grid-column:2;max-height:none;aspect-ratio:auto;height:100%;min-height:0;overflow:hidden}#bar{grid-column:2;padding:10px 20px}#now b{font-size:21px}}
 @media(max-height:480px) and (max-width:899px){#stage{max-height:62dvh}}
 </style></head><body>
-<div id="stage"><video id="v" playsinline controls autoplay></video><div id="msg"><b>Zgjedh një kanal</b><span>Kanalet shqip janë të parat në listë.</span></div></div>
+<div id="stage"><video id="v" playsinline controls autoplay></video><div id="msg"><b>Zgjedh një kanal</b><span>Fillo me «Më të mirat», ose hap «Shqip».</span></div></div>
 <div id="bar"><div id="now"><b>Televizori im</b><small id="sub"></small></div>
 <button class="ic" id="prev" aria-label="Kanali i mëparshëm"><svg viewBox="0 0 24 24"><path d="m6 15 6-6 6 6"/></svg></button><button class="ic" id="next" aria-label="Kanali tjetër"><svg viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></button><button class="ic" id="fav" aria-label="Shto te të preferuarat" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="m12 3 2.8 5.8 6.2.9-4.500 4.400 1.100 6.300L12 17.400l-5.600 3 1.100-6.300L3 9.700l6.200-.9z"/></svg></button><button class="ic" id="fs" aria-label="Ekran i plotë"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg></button></div>
 <div id="side"><div id="tabs"></div><div id="f"><input id="q" type="search" placeholder="Kërko kanalin" aria-label="Kërko kanalin"><select id="co" aria-label="Shteti"></select><select id="ca" aria-label="Kategoria"></select></div><div id="c" aria-live="polite"></div><div id="list"></div></div>
@@ -43,15 +43,16 @@ const cn=c=>{if(!c)return'Pa shtet';if(c=='XK')return'Kosovë';if(c=='INT')retur
 // [emri, shteti, kategorite, logo, urls, shqip, statusi]
 const A=D.map((d,i)=>({no:i+1,k:d[0]+'|'+d[1],n:d[0],c:d[1],g:d[2],i:d[3],u:d[4],s:d[5],st:d[6],f:fold(d[0])}));
 function fold(s){return s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase()}
-let fav=new Set(store.get('fav')),rec=store.get('rec'),bad=new Set(store.get('bad')),tab='sq',view=[],shown=0,cur=null,hls=null,ui=0,timer,tok=0;
-const T=[['sq','Shqip'],['all','Të gjitha'],['fav','Të preferuarat'],['rec','Të fundit']];
+let fav=new Set(store.get('fav')),rec=store.get('rec'),bad=new Set(store.get('bad')),tab='top',view=[],shown=0,cur=null,hls=null,ui=0,timer,tok=0;
+const TOP=[4484, 4485, 1404, 1099, 4797, 4798, 1581, 1123, 4258, 707, 4373, 866, 1491, 1125, 1126, 1127, 899, 858, 932, 156, 2740, 2741, 2742, 2751, 2749, 2747, 2673, 4362, 10391, 10393, 4368, 4370, 4352, 4269, 1511, 3587, 910, 1773, 4464, 1582, 905, 4348, 4339, 5598, 4695].map(i=>A[i]);
+const T=[['top','Më të mirat'],['sq','Shqip'],['all','Të gjitha'],['fav','Të preferuarat'],['rec','Të fundit']];
 T.forEach(([k,n])=>{const b=document.createElement('button');b.textContent=n;b.dataset.k=k;b.onclick=()=>{tab=k;$('co').value=$('ca').value='';draw()};$('tabs').append(b)});
 const cnt={},cg={};A.forEach(a=>{cnt[a.c]=(cnt[a.c]||0)+1;a.g.forEach(g=>cg[g]=(cg[g]||0)+1)});
 $('co').append(new Option('Të gjitha shtetet',''));Object.keys(cnt).map(c=>[cn(c),c]).sort((a,b)=>!a[1]-!b[1]||a[0].localeCompare(b[0],'sq')).forEach(([n,c])=>$('co').append(new Option(n+' ('+cnt[c]+')',c||'-')));
 $('ca').append(new Option('Të gjitha kategoritë',''));Object.keys(cg).sort((a,b)=>(G[a]||a).localeCompare(G[b]||b,'sq')).forEach(g=>$('ca').append(new Option((G[g]||g)+' ('+cg[g]+')',g)));
 function draw(){[...$('tabs').children].forEach(b=>b.setAttribute('aria-pressed',b.dataset.k==tab));
  const q=fold($('q').value.trim()),co=$('co').value,ca=$('ca').value;
- let L=tab=='sq'?A.filter(a=>a.s):tab=='fav'?A.filter(a=>fav.has(a.k)):tab=='rec'?rec.map(k=>A.find(a=>a.k==k)).filter(Boolean):A;
+ let L=tab=='top'?TOP:tab=='sq'?A.filter(a=>a.s):tab=='fav'?A.filter(a=>fav.has(a.k)):tab=='rec'?rec.map(k=>A.find(a=>a.k==k)).filter(Boolean):A;
  view=L.filter(a=>(!q||a.f.includes(q)||a.no==q)&&(!co||(a.c||'-')==co)&&(!ca||a.g.includes(ca)));
  $('list').textContent='';$('list').scrollTop=0;shown=0;$('c').textContent=view.length.toLocaleString('sq')+(view.length==1?' kanal':' kanale');
  if(!view.length){const e=document.createElement('div');e.className='empty';e.textContent=tab=='fav'&&!fav.size?'Shtyp yllin te një kanal për ta ruajtur këtu.':tab=='rec'&&!rec.length?'Kanalet që i shikon dalin këtu.':'Asnjë kanal. Ndrysho kërkimin ose filtrat.';$('list').append(e)}more()}
@@ -59,7 +60,7 @@ function more(){const fr=document.createDocumentFragment();view.slice(shown,show
  const n=document.createElement('i');n.textContent=a.no;const l=document.createElement('span');l.className='lg';l.textContent=a.n[0];if(a.i){const m=new Image;m.loading='lazy';m.alt='';m.onload=()=>l.replaceChildren(m);m.onerror=()=>m.remove();m.src=a.i;m.style.position='absolute';m.style.opacity=0;l.style.position='relative';l.append(m);m.addEventListener('load',()=>{m.style.position='';m.style.opacity=1})}
  const w=document.createElement('span');w.className='nm';const t=document.createElement('b');t.textContent=a.n;const s=document.createElement('small');s.textContent=[cn(a.c),...a.g.slice(0,2).map(g=>G[g]||g)].join(', ');if(bad.has(a.k)){const e=document.createElement('em');e.textContent=' · nuk u hap';s.append(e)}w.append(t,s);b.append(n,l,w);b.onclick=()=>play(a);fr.append(b)});$('list').append(fr)}
 $('list').onscroll=e=>{const l=e.target;if(shown<view.length&&l.scrollTop+l.clientHeight>l.scrollHeight-900)more()};
-let qt;$('q').oninput=()=>{clearTimeout(qt);qt=setTimeout(()=>{if(tab=='sq'&&$('q').value)tab='all';draw()},150)};$('co').onchange=$('ca').onchange=()=>{if(tab=='sq'&&$('co').value)tab='all';draw()};
+let qt;$('q').oninput=()=>{clearTimeout(qt);qt=setTimeout(()=>{if((tab=='sq'||tab=='top')&&$('q').value)tab='all';draw()},150)};$('co').onchange=$('ca').onchange=()=>{if((tab=='sq'||tab=='top')&&($('co').value||tab=='top'&&$('ca').value))tab='all';draw()};
 function say(b,s,url){const m=$('msg');m.hidden=!b;if(!b)return;m.innerHTML='';const x=document.createElement('b'),y=document.createElement('span');x.textContent=b;y.textContent=s;m.append(x,y);if(url){const a=document.createElement('a');a.className='vlc';a.textContent='Hape në VLC';const ua=navigator.userAgent;a.href=/Android/.test(ua)?'intent:'+url+'#Intent;action=android.intent.action.VIEW;type=video/*;package=org.videolan.vlc;end':/iPhone|iPad/.test(ua)?'vlc-x-callback://x-callback-url/stream?url='+encodeURIComponent(url):'vlc://'+url;m.append(a)}}
 function stop(){clearTimeout(timer);if(hls){hls.destroy();hls=null}v.onerror=v.onplaying=v.onloadedmetadata=null;v.removeAttribute('src');v.load()}
 function play(a){cur=a;ui=0;$('now').firstChild.textContent=a.n;$('sub').textContent=a.no+' · '+[cn(a.c),...a.g.map(g=>G[g]||g)].join(', ');star();document.title=a.n;
